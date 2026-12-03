@@ -113,7 +113,7 @@ def fmt(p):
 
 
 handles = MAIN + sorted(p.stem for p in SRC.glob("*.jsonl") if p.stem not in MAIN)
-rows, drops = [], {}
+rows, drops, cards = [], {}, {}
 for h in handles:
     ps, meta = load(h)
     dates = [dt.datetime.fromisoformat(p["date"]) for p in ps]
@@ -135,6 +135,7 @@ for h in handles:
     drops[h] = (ats.most_common(12), sorted(((b, n) for b, n in brands.items() if n), key=lambda x: -x[1])[:15], list(dict.fromkeys(n.strip() for n in nums)))
 
     top = sorted(ps, key=lambda p: -score(p))[:15]
+    cards[h] = (meta, subs, len(ps), dates, round(len(ps) / span, 2), jan, last, max(vs) if vs else None, top[:3])
     lastp = ps[-10:]
     body = [f"# {NAMES.get(h, h)} — @{h}" if h != "chistyakov" else f"# {NAMES[h]}",
             "", f"Название: {meta.get('title', '')}", "", "Описание канала:", "", "> " + (meta.get("description") or "—").replace("\n", "\n> "),
@@ -177,4 +178,42 @@ for h in handles:
            f"**Цифры в тексте** (всего {len(nums)} фраз; первые 12):", ""]
     nd += [f"- {n.strip()}" for n in nums[:12]] + [""]
 (OUT / "neymdropy.md").write_text("\n".join(nd))
+FROM = {"ty_postroil": "ты прислал 1.12", "chistyakov": "ты прислал 1.12", "try_cgi": "ты прислал 3.12"}
+SELLS = {}  # «что продаёт» — из сводки research/channels.md, единственный источник
+for line in (OUT.parent / "research" / "channels.md").read_text().splitlines():
+    cells = [c.strip() for c in line.strip("|").split("|")]
+    if len(cells) == 5:
+        for h in handles:
+            if f"@{h}" in cells[0] or (h == "chistyakov" and "Чистяков" in cells[0]):
+                SELLS[h] = cells[4]
+
+
+def headline(p):
+    first = next((l.strip() for l in p["text"].splitlines() if l.strip()), "(только медиа)")
+    seen = f"{views(p['views']):,}".replace(",", " ") + " просм." if p["views"] else \
+        f"{sum(r[1] for r in p.get('reactions') or [] if isinstance(r, list))} реакций"
+    return f"«{first[:110]}» — {p['date'][:10]}, {seen}"
+
+
+k = ["# Все каналы-образцы — сводка", "",
+     "Всё, что найдено, в одном файле: по карточке на канал. Подробности — по ссылкам в карточке; общие правила — "
+     "`pravila.md`, таблица цифр — `cifry.md`, неймдропы — `neymdropy.md`. Собрано скриптом `scripts/build_library.py`.", "",
+     f"Каналов с лентой: {len(handles)}. Главные образцы — первые четыре.", ""]
+for i, h in enumerate(handles, 1):
+    meta, subs, n, dates, perday, jan, last, mx, top3 = cards[h]
+    ats, brands, nums = drops[h]
+    desc = (meta.get("description") or "").split("\n")[0][:160]
+    k += [f"## {i}. {NAMES.get(h, h)}" + ("" if h == "chistyakov" else f" — t.me/{h}"), "",
+          f"- **Откуда:** {FROM.get(h, 'нашёл сам 1.12 (поиск похожих)')}",
+          f"- **О себе:** {desc or '—'}",
+          f"- **Цифры:** {subs} подписчиков · {n} постов с {min(dates):%d.%m.%Y} · {perday} в день · медиана просмотров "
+          f"{jan if jan is not None else '—'} (январь 2026) → {last if last is not None else '—'} (последние 30 дней) · максимум {mx or '—'}",
+          f"- **Что продаёт:** {SELLS.get(h, '—')}",
+          "- **Кого называет:** " + (", ".join(f"@{a}" for a, _ in ats[:4]) or "—") + " · " + (", ".join(b for b, _ in brands[:6]) or "—"),
+          "- **Самые сильные посты:**"] + [f"  - {headline(p)}" for p in top3] + \
+         [f"- **Тексты:** `obrazcy/{h}.md` (15 лучших и 10 последних), `obrazcy/arhiv/{h}.md` (все)", ""]
+k += ["## Без ленты (закрытые, не выгружены)", "",
+      "Достать можно только экспортом из Telegram, если ты подписан: Киселев (7,3 тыс.), Reytov (20,5 тыс.), "
+      "Соболев (4,2 тыс.), новый канал Чистякова (17,2 тыс.), его «второй лайв».", ""]
+(OUT / "kanaly.md").write_text("\n".join(k))
 print("ok", len(handles))

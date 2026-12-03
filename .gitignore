@@ -2,3 +2,4 @@
 .env
 .claude/provodnik-state.json
 *.jsonl
+posty/obrazcy/

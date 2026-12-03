@@ -23,7 +23,7 @@ NAMES = {
     "try_cgi": "Try CGI", "chistyakov": "Тимофей Чистяков (архивный канал, 20 постов с TGStat)",
 }
 MAIN = ["ty_postroil", "chistyakov", "try_cgi", "raingvala"]  # на них опирались посты
-BRANDS = ["ChatGPT", "GPT", "Claude", "Midjourney", "Sora", "Veo", "Kling", "Runway", "Suno", "ElevenLabs", "HeyGen",
+BRANDS = ["ChatGPT", "GPT", "Claude", "Midjourney", "Sora", "Veo", "VEO", "Kling", "Runway", "Suno", "ElevenLabs", "HeyGen",
           "Higgsfield", "Nano Banana", "Gemini", "Grok", "DeepSeek", "CapCut", "Premiere", "After Effects", "Blender",
           "Unreal", "YouTube", "Shorts", "TikTok", "Reels", "Instagram", "VK", "RuTube", "Дзен", "MAX", "Telegram",
           "MrBeast", "Маск", "Дуров", "Дудь", "OpenAI", "Anthropic", "Google", "Apple", "Netflix", "Сбер", "Яндекс",
@@ -98,7 +98,7 @@ for h in handles:
     ats = collections.Counter(a for a in re.findall(r"@([A-Za-z]\w{3,})", text) if a.lower() != h.lower())
     brands = {b: len(re.findall(rf"(?<![\w]){re.escape(b)}", text)) for b in BRANDS}
     nums = re.findall(r"[^\n]{0,40}\b\d[\d  .,]*\s?(?:млн|миллион\w*|тыс\w*|000|\$|₽|руб\w*|просмотр\w*)[^\n]{0,30}", text)
-    drops[h] = (ats.most_common(12), sorted(((b, n) for b, n in brands.items() if n), key=lambda x: -x[1])[:15], nums)
+    drops[h] = (ats.most_common(12), sorted(((b, n) for b, n in brands.items() if n), key=lambda x: -x[1])[:15], list(dict.fromkeys(n.strip() for n in nums)))
 
     top = sorted(ps, key=lambda p: -views(p["views"]))[:15]
     lastp = ps[-10:]
